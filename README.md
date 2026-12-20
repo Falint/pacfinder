@@ -23,7 +23,7 @@ TUI package manager untuk Arch Linux. Search, install, remove, dan update packag
 ### From Source
 
 ```bash
-git clone https://github.com/yourusername/pacfinder.git
+git clone https://github.com/Falint/pacfinder.git
 cd pacfinder
 go build -o pacfinder cmd/main.go
 sudo install -Dm755 pacfinder /usr/local/bin/pacfinder
