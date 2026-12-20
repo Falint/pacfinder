@@ -12,7 +12,7 @@ func GetCacheDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	cacheDir := filepath.Join(home, ".cache", "package-search")
+	cacheDir := filepath.Join(home, ".cache", "pacfinder")
 	if err := os.MkdirAll(cacheDir, 0755); err != nil {
 		return "", err
 	}

@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"package-search/internal/pkgmanager"
+	"pacfinder/internal/pkgmanager"
 
 	"github.com/charmbracelet/bubbles/list"
 	tea "github.com/charmbracelet/bubbletea"

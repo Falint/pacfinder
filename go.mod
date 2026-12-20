@@ -1,4 +1,4 @@
-module package-search
+module pacfinder
 
 go 1.27.5
 

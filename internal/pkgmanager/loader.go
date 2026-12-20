@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/exec"
 
-	"package-search/internal/cache"
+	"pacfinder/internal/cache"
 )
 
 var ErrYayNotFound = errors.New("yay tidak terinstall")

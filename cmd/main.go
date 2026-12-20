@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"package-search/internal/pkgmanager"
-	"package-search/internal/tui"
+	"pacfinder/internal/pkgmanager"
+	"pacfinder/internal/tui"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
