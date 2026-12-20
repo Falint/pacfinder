@@ -115,6 +115,21 @@ func (m *Model) handleBrowseKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case "i", "enter":
 		if len(m.selected) > 0 {
+			m.currentAction = actionInstall
+			m.currentState = stateConfirming
+		}
+		return m, nil
+
+	case "r":
+		if len(m.selected) > 0 {
+			m.currentAction = actionRemove
+			m.currentState = stateConfirming
+		}
+		return m, nil
+
+	case "u":
+		if len(m.selected) > 0 {
+			m.currentAction = actionUpdate
 			m.currentState = stateConfirming
 		}
 		return m, nil
@@ -169,13 +184,19 @@ func (m *Model) handleSearchKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m *Model) handleConfirmKeys(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "y", "Y":
-		var toInstall []pkgmanager.Package
+		var targetPkgs []pkgmanager.Package
 		for _, pkg := range m.packages {
 			if m.selected[pkg.Name] {
-				toInstall = append(toInstall, pkg)
+				if m.currentAction == actionInstall && !pkg.Installed {
+					targetPkgs = append(targetPkgs, pkg)
+				} else if m.currentAction == actionRemove && pkg.Installed {
+					targetPkgs = append(targetPkgs, pkg)
+				} else if m.currentAction == actionUpdate && pkg.Installed {
+					targetPkgs = append(targetPkgs, pkg)
+				}
 			}
 		}
-		m.toInstall = toInstall
+		m.toInstall = targetPkgs
 		return m, tea.Quit
 
 	case "n", "N", "esc", "q":

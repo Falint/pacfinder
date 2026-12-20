@@ -15,6 +15,14 @@ const (
 	stateInstalling
 )
 
+type actionType int
+
+const (
+	actionInstall actionType = iota
+	actionRemove
+	actionUpdate
+)
+
 type Model struct {
 	list         list.Model
 	packages     []pkgmanager.Package
@@ -26,6 +34,7 @@ type Model struct {
 	showHelp     bool
 	yayAvailable bool
 	currentState state
+	currentAction actionType
 	err          error
 	width        int
 	height       int
@@ -71,4 +80,8 @@ func loadPackagesCmd(mode string) tea.Cmd {
 
 func (m Model) GetToInstall() []pkgmanager.Package {
 	return m.toInstall
+}
+
+func (m Model) GetAction() actionType {
+	return m.currentAction
 }

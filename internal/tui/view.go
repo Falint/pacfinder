@@ -43,7 +43,7 @@ func (m *Model) browseView() string {
 		b.WriteString("ESC: exit search | Enter: apply\n")
 	} else if m.showHelp {
 		b.WriteString("j/k: nav | space/v: select | V: select all | /: search\n")
-		b.WriteString("o: official | a: aur | b: both | i: install | q: quit | ?: hide help\n")
+		b.WriteString("o: official | a: aur | b: both | i: install | r: remove | u: update | q: quit | ?: hide help\n")
 	} else {
 		b.WriteString("?: show help\n")
 	}
@@ -54,20 +54,36 @@ func (m *Model) browseView() string {
 func (m *Model) confirmView() string {
 	var b strings.Builder
 
-	b.WriteString("Confirm installation:\n\n")
+	var actionStr string
+	switch m.currentAction {
+	case actionInstall:
+		actionStr = "installation"
+	case actionRemove:
+		actionStr = "removal"
+	case actionUpdate:
+		actionStr = "update"
+	}
 
-	var selectedPkgs []string
-	for name, sel := range m.selected {
-		if sel {
-			selectedPkgs = append(selectedPkgs, name)
+	b.WriteString(fmt.Sprintf("Confirm %s:\n\n", actionStr))
+
+	var targetPkgs []string
+	for _, pkg := range m.packages {
+		if m.selected[pkg.Name] {
+			if m.currentAction == actionInstall && !pkg.Installed {
+				targetPkgs = append(targetPkgs, pkg.Name)
+			} else if m.currentAction == actionRemove && pkg.Installed {
+				targetPkgs = append(targetPkgs, pkg.Name)
+			} else if m.currentAction == actionUpdate && pkg.Installed {
+				targetPkgs = append(targetPkgs, pkg.Name)
+			}
 		}
 	}
 
-	for _, name := range selectedPkgs {
+	for _, name := range targetPkgs {
 		b.WriteString("  - " + name + "\n")
 	}
 
-	b.WriteString(fmt.Sprintf("\nTotal: %d packages\n\n", len(selectedPkgs)))
+	b.WriteString(fmt.Sprintf("\nTotal: %d packages\n\n", len(targetPkgs)))
 	b.WriteString("y: proceed | n: cancel\n")
 
 	return b.String()

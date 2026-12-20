@@ -101,14 +101,32 @@ func main() {
 	}
 
 	if m, ok := finalModel.(*tui.Model); ok {
-		toInstall := m.GetToInstall()
-		if len(toInstall) > 0 {
-			fmt.Printf("\nInstalling %d packages...\n", len(toInstall))
-			if err := pkgmanager.InstallPackages(toInstall); err != nil {
-				fmt.Fprintf(os.Stderr, "Install failed: %v\n", err)
-				os.Exit(1)
+		toProcess := m.GetToInstall()
+		if len(toProcess) > 0 {
+			action := m.GetAction()
+			switch action {
+			case 0: // actionInstall
+				fmt.Printf("\nInstalling %d packages...\n", len(toProcess))
+				if err := pkgmanager.InstallPackages(toProcess); err != nil {
+					fmt.Fprintf(os.Stderr, "Install failed: %v\n", err)
+					os.Exit(1)
+				}
+				fmt.Println("Installation complete!")
+			case 1: // actionRemove
+				fmt.Printf("\nRemoving %d packages...\n", len(toProcess))
+				if err := pkgmanager.RemovePackages(toProcess); err != nil {
+					fmt.Fprintf(os.Stderr, "Remove failed: %v\n", err)
+					os.Exit(1)
+				}
+				fmt.Println("Removal complete!")
+			case 2: // actionUpdate
+				fmt.Printf("\nUpdating %d packages...\n", len(toProcess))
+				if err := pkgmanager.UpdatePackages(toProcess); err != nil {
+					fmt.Fprintf(os.Stderr, "Update failed: %v\n", err)
+					os.Exit(1)
+				}
+				fmt.Println("Update complete!")
 			}
-			fmt.Println("Installation complete!")
 		}
 	} else {
 		fmt.Fprintf(os.Stderr, "Type assertion failed: %T\n", finalModel)
