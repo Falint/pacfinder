@@ -12,7 +12,7 @@ func LoadPacmanPackages() ([]Package, error) {
 	cmd := exec.Command("pacman", "-Sl")
 	output, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("Gagal Menjalankan pacman -Sl", err)
+		return nil, fmt.Errorf("Gagal Menjalankan pacman -Sl: %w", err)
 	}
 	var packages []Package
 

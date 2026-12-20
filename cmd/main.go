@@ -1,63 +1,116 @@
 package main
 
 import (
-	"bufio"
+	"encoding/json"
+	"flag"
 	"fmt"
-	"log"
 	"os"
 	"strings"
-	"time"
 
 	"package-search/internal/pkgmanager"
+	"package-search/internal/tui"
+
+	tea "github.com/charmbracelet/bubbletea"
 )
 
 func main() {
-	start := time.Now()
-	fmt.Println("Memuat database package pacman...")
+	jsonOutput := flag.Bool("json", false, "Output JSON format")
+	refreshCache := flag.Bool("refresh", false, "Refresh cache")
+	installCmd := flag.String("install", "", "Install package(s) by name")
+	flag.Parse()
 
-	pkgs, err := pkgmanager.LoadPacmanPackages()
+	if *refreshCache {
+		if err := pkgmanager.RefreshCache(); err != nil {
+			fmt.Fprintf(os.Stderr, "Error refreshing cache: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("Cache refreshed")
+		return
+	}
+
+	if *installCmd != "" {
+		names := strings.Split(*installCmd, ",")
+		pkgs, err := pkgmanager.LoadPackages("both")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error loading packages: %v\n", err)
+			os.Exit(1)
+		}
+
+		var toInstall []pkgmanager.Package
+		for _, name := range names {
+			name = strings.TrimSpace(name)
+			for _, pkg := range pkgs {
+				if pkg.Name == name {
+					toInstall = append(toInstall, pkg)
+					break
+				}
+			}
+		}
+
+		if len(toInstall) == 0 {
+			fmt.Fprintf(os.Stderr, "No packages found\n")
+			os.Exit(1)
+		}
+
+		if err := pkgmanager.InstallPackages(toInstall); err != nil {
+			fmt.Fprintf(os.Stderr, "Install failed: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	query := strings.Join(flag.Args(), " ")
+	if query != "" || *jsonOutput {
+		pkgs, err := pkgmanager.LoadPackages("both")
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+
+		if query != "" {
+			pkgs = pkgmanager.SearchPackages(pkgs, query)
+		}
+
+		if *jsonOutput {
+			data, err := json.MarshalIndent(pkgs, "", "  ")
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "JSON error: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Println(string(data))
+		} else {
+			for _, pkg := range pkgs {
+				installed := ""
+				if pkg.Installed {
+					installed = " [installed]"
+				}
+				fmt.Printf("%s/%s %s%s\n", pkg.Repo, pkg.Name, pkg.Version, installed)
+				if pkg.Description != "" {
+					fmt.Printf("    %s\n", pkg.Description)
+				}
+			}
+		}
+		return
+	}
+
+	p := tea.NewProgram(tui.NewModel())
+	finalModel, err := p.Run()
 	if err != nil {
-		log.Fatal(err)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
 	}
-	fmt.Printf("Selesai memuat %d package dalam %v\n", len(pkgs), time.Since(start))
-	fmt.Println("Ketik nama package buat nyari (kosongkan = semua, :q = keluar).")
 
-	// Tampilkan cuplikan awal semua package saat pertama kali jalan.
-	printPackages(pkgs, 20)
-
-	scanner := bufio.NewScanner(os.Stdin)
-	for {
-		fmt.Print("\nsearch> ")
-		if !scanner.Scan() {
-			break
+	if m, ok := finalModel.(*tui.Model); ok {
+		toInstall := m.GetToInstall()
+		if len(toInstall) > 0 {
+			fmt.Printf("\nInstalling %d packages...\n", len(toInstall))
+			if err := pkgmanager.InstallPackages(toInstall); err != nil {
+				fmt.Fprintf(os.Stderr, "Install failed: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Println("Installation complete!")
 		}
-
-		query := strings.TrimSpace(scanner.Text())
-		if query == ":q" || query == "exit" {
-			break
-		}
-
-		results := pkgmanager.SearchPackages(pkgs, query)
-		fmt.Printf("Ditemukan %d hasil untuk %q:\n", len(results), query)
-		printPackages(results, 20)
-	}
-
-	if err := scanner.Err(); err != nil {
-		log.Fatal(err)
-	}
-}
-
-func printPackages(pkgs []pkgmanager.Package, maxItems int) {
-	limit := min(len(pkgs), maxItems)
-	for i := range limit {
-		p := pkgs[i]
-		status := ""
-		if p.Installed {
-			status = " [installed]"
-		}
-		fmt.Printf("- %-14s %-30s %s%s\n", p.Repo, p.Name, p.Version, status)
-	}
-	if len(pkgs) > limit {
-		fmt.Printf("... dan %d package lainnya\n", len(pkgs)-limit)
+	} else {
+		fmt.Fprintf(os.Stderr, "Type assertion failed: %T\n", finalModel)
 	}
 }
